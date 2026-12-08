@@ -141,7 +141,9 @@ emails go out once the mail server is back.
 ## Observability (RNF05)
 
 Every service uses `CropConnect.ServiceDefaults`: OpenTelemetry logs, metrics and traces (ASP.NET Core, gRPC,
-HttpClient, Npgsql, RabbitMQ), and `/health` and `/alive` endpoints. The W3C trace context of a request is stored in
+HttpClient, Npgsql, RabbitMQ), and two health endpoints: `/health/live` (liveness, the process answers) and
+`/health/ready` (readiness, every check passes, the database and RabbitMQ included). The Docker health checks,
+Aspire and the Kubernetes probes use them. The W3C trace context of a request is stored in
 the outbox and in each notification, so one trace follows an order from the gateway through RabbitMQ to the email.
 Under Aspire and in Docker Compose the telemetry goes to the Aspire dashboard.
 
