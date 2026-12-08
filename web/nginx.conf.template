@@ -23,9 +23,9 @@ server {
         proxy_read_timeout 30s;
     }
 
-    # The API's health check, its OpenAPI document and the Scalar reference UI.
-    location = /health {
-        proxy_pass ${GATEWAY_URL}/health;
+    # The API's health checks (/health/live and /health/ready), its OpenAPI document and the Scalar reference UI.
+    location ~ ^/health/(live|ready)$ {
+        proxy_pass ${GATEWAY_URL};
     }
 
     location ~ ^/(openapi|scalar)/ {

@@ -39,8 +39,9 @@ public sealed class GatewayTests
     }
 
     [Fact]
-    public async Task Health_endpoint_only_reports_the_status()
+    public async Task Health_endpoints_only_report_the_status()
     {
-        Assert.Equal("Healthy", await GetStringAsync("health"));
+        Assert.Equal("Healthy", await GetStringAsync("health/ready"));
+        Assert.Equal("Healthy", await GetStringAsync("health/live"));
     }
 }

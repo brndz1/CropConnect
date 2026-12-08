@@ -142,7 +142,7 @@ public sealed class RateLimitingTests
 
         for (var i = 0; i < 3; i++)
         {
-            await InvokeAsync(middleware, Request(services, path: "/health"), limiter, 1);
+            await InvokeAsync(middleware, Request(services, path: "/health/ready"), limiter, 1);
         }
 
         Assert.Equal(3, calls());
