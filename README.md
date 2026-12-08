@@ -63,7 +63,7 @@ are also published on their own ports, on `127.0.0.1` only:
 | Orders | `localhost:5003` |
 | Sensors | `localhost:5004` |
 | Notifications | `localhost:5005` |
-| Analytics ingestor (health only, HTTP) | http://localhost:5006/health |
+| Analytics ingestor (health only, HTTP) | http://localhost:5006/health/ready |
 
 | Infrastructure | Address |
 |---|---|

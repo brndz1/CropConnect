@@ -3552,12 +3552,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/health",
+              "raw": "{{baseUrl}}/health/ready",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "health"
+                "health",
+                "ready"
               ]
             },
             "auth": {

@@ -15,7 +15,7 @@ because notifications arrive asynchronously through RabbitMQ.
 | 04 Cancelamento | The stock is returned and the manager is notified |
 | 05 Monitorização de sensores | Thresholds (admin only), optimistic concurrency, readings only for the farm's manager |
 | 06 Administração | Deactivating a farm and an account |
-| 07 Erros e documentação | Problem details for 400 and 404, the OpenAPI document and the health check |
+| 07 Erros e documentação | Problem details for 400 and 404, the OpenAPI document and the readiness check (`/health/ready`) |
 
 ## Running it
 

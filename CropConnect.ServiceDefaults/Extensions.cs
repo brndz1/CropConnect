@@ -17,8 +17,14 @@ namespace Microsoft.Extensions.Hosting;
 // To learn more about using this project, see https://aka.ms/aspire/service-defaults
 public static class Extensions
 {
-    private const string HealthEndpointPath = "/health";
-    private const string AlivenessEndpointPath = "/alive";
+    // Readiness: every registered check (the database, RabbitMQ...) must pass before the service gets traffic.
+    public const string ReadinessEndpointPath = "/health/ready";
+
+    // Liveness: only the checks tagged "live" (the process answers), so an outage of a dependency does not make
+    // the orchestrator restart a service that is fine.
+    public const string LivenessEndpointPath = "/health/live";
+
+    private const string HealthPathPrefix = "/health";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
@@ -83,10 +89,8 @@ public static class Extensions
                     .AddSource("Npgsql")
                     .AddSource("RabbitMQ.Client.Publisher", "RabbitMQ.Client.Subscriber")
                     .AddAspNetCoreInstrumentation(tracing =>
-                        // Exclude health check requests from tracing
-                        tracing.Filter = context =>
-                            !context.Request.Path.StartsWithSegments(HealthEndpointPath)
-                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
+                        // Exclude health check requests (/health/live and /health/ready) from tracing
+                        tracing.Filter = context => !context.Request.Path.StartsWithSegments(HealthPathPrefix)
                     )
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
                     //.AddGrpcClientInstrumentation()
@@ -131,11 +135,8 @@ public static class Extensions
         // Mapped in every environment, so Docker and orchestrators can tell when a service is ready.
         // The response is only the overall status (Healthy/Unhealthy), never the individual checks or their errors.
 
-        // All health checks must pass for app to be considered ready to accept traffic after starting
-        app.MapHealthChecks(HealthEndpointPath);
-
-        // Only health checks tagged with the "live" tag must pass for app to be considered alive
-        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+        app.MapHealthChecks(ReadinessEndpointPath);
+        app.MapHealthChecks(LivenessEndpointPath, new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains("live")
         });

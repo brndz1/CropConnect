@@ -38,7 +38,7 @@ The app opens on http://localhost:5173. Other scripts: `npm run build` (type-che
 ## Container
 
 The [Dockerfile](Dockerfile) builds the app with `node:24-alpine` and serves it with `nginx:1.29-alpine`, which also
-forwards `/api`, `/health`, `/openapi` and `/scalar` to the gateway (`GATEWAY_URL`), so the browser uses a single
+forwards `/api`, `/health/live`, `/health/ready`, `/openapi` and `/scalar` to the gateway (`GATEWAY_URL`), so the browser uses a single
 origin. Docker Compose publishes it on http://localhost:3000; on Kubernetes it is the only public entry point.
 
 ## Not covered yet

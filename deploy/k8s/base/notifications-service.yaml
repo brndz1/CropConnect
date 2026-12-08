@@ -71,12 +71,12 @@ spec:
           # Kestrel speaks only HTTP/2 (gRPC), so the probes use curl with prior knowledge instead of httpGet.
           readinessProbe:
             exec:
-              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:8080/health"]
+              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:8080/health/ready"]
             periodSeconds: 10
             timeoutSeconds: 3
           livenessProbe:
             exec:
-              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:8080/alive"]
+              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:8080/health/live"]
             initialDelaySeconds: 30
             periodSeconds: 15
             timeoutSeconds: 3
