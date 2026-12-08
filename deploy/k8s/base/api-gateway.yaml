@@ -39,10 +39,10 @@ spec:
               valueFrom:
                 secretKeyRef: { name: cropconnect-secrets, key: INTERNAL_API_KEY }
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
             periodSeconds: 10
           livenessProbe:
-            httpGet: { path: /alive, port: http }
+            httpGet: { path: /health/live, port: http }
             initialDelaySeconds: 20
             periodSeconds: 15
           resources:

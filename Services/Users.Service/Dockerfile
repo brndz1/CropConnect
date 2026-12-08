@@ -31,5 +31,5 @@ USER $APP_UID
 
 # Kestrel only speaks HTTP/2 here, so curl must use it from the first byte.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
-    CMD curl -fsS --http2-prior-knowledge http://localhost:8080/health || exit 1
+    CMD curl -fsS --http2-prior-knowledge http://localhost:8080/health/ready || exit 1
 ENTRYPOINT ["dotnet", "Users.Service.dll"]
