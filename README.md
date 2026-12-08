@@ -121,11 +121,12 @@ end-to-end tests.
 ## End-to-end tests
 
 `tests/CropConnect.EndToEndTests` tests the running platform from the outside, the way clients use it: through
-the gateway's REST API, RabbitMQ (as the sensors do) and Mailpit (the notification emails). Start the stack and
+the gateway's REST API, RabbitMQ (as the sensors do) and Mailpit (the notification emails). Start the stack with
+`compose.e2e.yaml`, which replaces Open-Meteo with a local stub so the tests do not depend on the internet, and
 run them:
 
 ```bash
-docker compose up -d --build --wait
+docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait
 dotnet test tests/CropConnect.EndToEndTests --filter "Category!=Resilience"
 ```
 

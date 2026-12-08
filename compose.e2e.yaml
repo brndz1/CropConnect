@@ -1,0 +1,22 @@
+# Added on top of compose.yaml for the end-to-end tests, so they do not depend on services on the internet:
+#   docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+# (the CI job sets COMPOSE_FILE to both files instead).
+services:
+  # Replaces Open-Meteo with a fixed forecast (tests/CropConnect.EndToEndTests/WeatherStub/default.conf).
+  weather-stub:
+    image: nginx:1.27-alpine
+    networks: [cropconnect]
+    volumes:
+      - ./tests/CropConnect.EndToEndTests/WeatherStub/default.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sensors-service:
+    environment:
+      OpenMeteo__BaseUrl: http://weather-stub/
+    depends_on:
+      weather-stub:
+        condition: service_healthy
