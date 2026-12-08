@@ -17,6 +17,13 @@ namespace Microsoft.Extensions.Hosting;
 // To learn more about using this project, see https://aka.ms/aspire/service-defaults
 public static class Extensions
 {
+    // Readiness: every registered check (the database, RabbitMQ...) must pass before the service gets traffic.
+    public const string ReadinessEndpointPath = "/health/ready";
+
+    // Liveness: only the checks tagged "live" (the process answers), so an outage of a dependency does not make
+    // the orchestrator restart a service that is fine.
+    public const string LivenessEndpointPath = "/health/live";
+
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
 
@@ -130,6 +137,12 @@ public static class Extensions
     {
         // Mapped in every environment, so Docker and orchestrators can tell when a service is ready.
         // The response is only the overall status (Healthy/Unhealthy), never the individual checks or their errors.
+
+        app.MapHealthChecks(ReadinessEndpointPath);
+        app.MapHealthChecks(LivenessEndpointPath, new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        });
 
         // All health checks must pass for app to be considered ready to accept traffic after starting
         app.MapHealthChecks(HealthEndpointPath);
