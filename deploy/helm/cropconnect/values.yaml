@@ -1,0 +1,395 @@
+# Default values for the CropConnect chart. They run the whole platform on a local cluster (Minikube):
+#   helm install cropconnect deploy/helm/cropconnect --namespace cropconnect --create-namespace
+# Override any of them with --set or with your own values file (-f my-values.yaml).
+
+global:
+  # Prefix of the CropConnect images (for example ghcr.io/<owner>); empty uses the names as they are, which is
+  # what `docker compose build` produces and `minikube image load` copies into the cluster.
+  imageRegistry: ""
+  # Tag of the CropConnect images, unless a component sets its own.
+  imageTag: latest
+  imagePullPolicy: IfNotPresent
+  # Names of existing Secrets to pull the images from a private registry.
+  imagePullSecrets: []
+  # Storage class of the PersistentVolumeClaims; empty uses the cluster's default ("standard" on Minikube).
+  storageClass: ""
+  # Image of the init containers that wait for PostgreSQL, RabbitMQ or MongoDB before a service starts.
+  waitImage: busybox:1.37
+
+# Passwords and keys, stored in the cropconnect-secrets Secret. The defaults are the development values of
+# compose.yaml: replace them for any shared environment (--set secrets.postgresPassword=... or a values file
+# outside Git), or create the Secret yourself and name it in existingSecret.
+secrets:
+  existingSecret: ""
+  postgresUser: postgres
+  postgresPassword: postgres
+  rabbitmqUser: guest
+  rabbitmqPassword: guest
+  mongoUser: mongo
+  mongoPassword: mongo
+  # HMAC key of the analytics ingestor's pseudonymized emails (at least 32 characters).
+  pseudonymizationKey: dev-pseudonymization-key-change-me-0123456789
+  # RS256 key pair, base64 DER (PKCS#8 private key, SubjectPublicKeyInfo public key): only Auth signs.
+  jwtPrivateKey: MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDDS/FvbwhuDCYgs4vGhmhaQFcMgwTJ0ItgWqcHA0LOBO+gge3BGhEwemfoI4Ox4IO/KqZHxnya4K5JwG+sJh3Ylv2OVsbiCOCkIJ47qPrRZx6dko3UkFZF0SvtBPOPg3yHCXxK5g1hzRWxXJJ4NzLxU+4OVuDG5ArAQBNxwry38wK88B+XpL7h5ZW7HXwQiOHE9SKEh8lMQ03DPZOUyn3bCcULXhLn6tNJqkx3Kaatveeg5pJ0jj8tlEDUd3+sP+ZFGXbLSh+pCpBKMPtoS7C2x0y1d9MZjKKcQ90LoWEbVlY7LDiOQxD4GXg8M80GiozpWsHee4C/Ken/KZ3fKFPFAgMBAAECggEAOKbYA44+8MVfbg8HVfB5ZuzRE5USF4UCWVISr6sXfvHZnULzeBeasuhfKezbcAcD0LmLgLioPrk8dbJ38oUgFUs/hEHR8ZHHsHSx0fajw4jZTbZMpEO2cwxJZLkR+iiXQAjVYFi5uwwl5cxHxM2mXnENVmWHUMqn/7rWqSJnYih/U6s7ze6jXdJDh/iIuD4PILgFPHmu1HbB11YBRraVc5SUGp9DLV+fiPWEqkZ6WwLgh2tbFBiCbYBvN0VkValB9o2EsUSydOQxokr1dJEbd9jKtXCrM939XTaONw7VohCkShNtAqk0SOZAwooWpSs6esWtprOxaPtkFFZE825eZQKBgQDrxOxd7xeJ9azvzQ8mtAOWjkrGmn96rPRngGmpxxGQpNDqKGNdc6n04fM3nwhecdKa+1M//4yRfgKR9xAEpmfccKFUdPD2/IA8W0xcJRJnuc/KM7r/nQOWDKrqQ3fr4KyJp85ynvmpH8+pbgZp+jMxMTtOj58Gt7iTEW9Pmd49KwKBgQDUDfhRS/sqR0vKuqD+nf6rmviK50lX3xMiPKKzYNbOIVzvNDbPTNCCuLY2EUAY2r8EK1xSGdI0Q4VI57X983EHh6PQbVsyKNXPgMm4fZc/5jgt0RLS97EX79bYZNmwrrH0ZejHx0NjGn4q9IssoQv3rl8VolvLjlHbAXbMIHuazwKBgQDFJ1gMuMmzSOiDYrN/xtqVRInNCBb/6684+c3h9iB/FwPIO1vUIsuFhoiPA4LJD19w0CduhfDzHS9jBfm0Gb8SPHD8Ign6T22giywQhcOdT2kuChIefBsql4849JBMhAVj2xotCTl2rq5FXUcpydqTETsp17nAsVM8UEEHjICmHwKBgQCGPmXSiahyxnnr2KRtLHZ6CvyHaw5aa6WASiSyLH8wNZzQ7hw4tidWajsoFVmfonPE3vJuI1yYq5ooYlAreb83hh4lp+VQ5tscpyqM+i0TTdqI3s/s8NOTFMnNamMJ4D5WO2HXf4Vgqvful6u30Ch0X1Zgqs00G2AkplOfvHyjrwKBgBNdo2MyBWlY+44jH2UUTO3mdkrQ/YhDU7IheNI1vAMV8twiuDHPTA6KvMAFhBIPa1TGFRgobTgS0JZ+Qwu/L0tgJgT872G8fMTmuPbO8Qc3K7NcIuQ0z0pVDF0kAjOOfLbnKjFgDBXkkgC37y47u+MkNyHtaZQ1CqFurSSqgvMb
+  jwtPublicKey: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw0vxb28IbgwmILOLxoZoWkBXDIMEydCLYFqnBwNCzgTvoIHtwRoRMHpn6CODseCDvyqmR8Z8muCuScBvrCYd2Jb9jlbG4gjgpCCeO6j60WcenZKN1JBWRdEr7QTzj4N8hwl8SuYNYc0VsVySeDcy8VPuDlbgxuQKwEATccK8t/MCvPAfl6S+4eWVux18EIjhxPUihIfJTENNwz2TlMp92wnFC14S5+rTSapMdymmrb3noOaSdI4/LZRA1Hd/rD/mRRl2y0ofqQqQSjD7aEuwtsdMtXfTGYyinEPdC6FhG1ZWOyw4jkMQ+Bl4PDPNBoqM6VrB3nuAvynp/ymd3yhTxQIDAQAB
+  # Key the services use to call each other's internal gRPC methods.
+  internalApiKey: dev-internal-api-key-change-me-0123456789
+  # The administrator account Auth creates on its first start.
+  adminUsername: admin
+  adminEmail: admin@cropconnect.test
+  adminPassword: DevAdmin-ChangeMe-123
+  # Real email delivery through SMTP; empty sends every email to Mailpit.
+  smtpUsername: ""
+  smtpPassword: ""
+  emailFromAddress: ""
+
+# Settings shared by every service (the cropconnect-config ConfigMap). The addresses of the services inside the
+# cluster are added by the chart.
+config:
+  jwtIssuer: CropConnect.Auth
+  jwtAudience: CropConnect.Clients
+  # Each service creates and migrates its own database when it starts.
+  applyMigrationsOnStartup: true
+  # Mailpit (development) or Smtp.
+  emailProvider: Mailpit
+  emailFromAddress: noreply@cropconnect.test
+  # The web app the links in the emails open: the NodePort of web.service on Minikube.
+  appBaseUrl: http://localhost:30080/
+  # Any other setting for every service, as environment variables (for example Logging__LogLevel__Default: Debug).
+  extraEnv: {}
+
+# Applied to every .NET service: they keep no state of their own, so their root file system is read-only and
+# only /tmp is writable, in memory.
+podSecurityContext:
+  runAsNonRoot: true
+containerSecurityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+
+# The .NET services. Each key is the name of the Deployment, of its Service and of the host the others call.
+#   image.repository / image.tag   the image (the tag defaults to global.imageTag)
+#   replicas                       ignored while autoscaling.enabled is true
+#   port                           the container port (and the Service's)
+#   protocol                       grpc: HTTP/2 only, probes run curl --http2-prior-knowledge; http: httpGet probes
+#   service                        headless (every replica in DNS, for client-side gRPC load balancing),
+#                                  clusterIP, or none (nothing calls it)
+#   waitFor                        host:port pairs an init container waits for before the service starts
+#   database                       the PostgreSQL database it owns and the name of its connection string
+#   secretEnv                      environment variables read from the Secret (variable: key of the Secret)
+#   optionalSecretEnv              the same, but the key may be missing
+#   env                            plain environment variables
+#   resources                      requests and limits
+#   autoscaling                    a HorizontalPodAutoscaler on the average CPU per replica
+services:
+  auth-service:
+    enabled: true
+    image:
+      repository: cropconnect/auth-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    database:
+      name: auth_db
+      connectionString: AuthDb
+    secretEnv:
+      # The only service with the private key: it is the one that signs the tokens.
+      JwtSettings__PrivateKey: JWT_PRIVATE_KEY
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      RabbitMq__UserName: RABBITMQ_USER
+      RabbitMq__Password: RABBITMQ_PASSWORD
+      InternalApi__ApiKey: INTERNAL_API_KEY
+      BootstrapAdmin__Username: ADMIN_USERNAME
+      BootstrapAdmin__Email: ADMIN_EMAIL
+      BootstrapAdmin__Password: ADMIN_PASSWORD
+    env:
+      JwtSettings__ExpirationMinutes: "15"
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: false
+
+  users-service:
+    enabled: true
+    image:
+      repository: cropconnect/users-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432"]
+    database:
+      name: users_db
+      connectionString: UsersDb
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      InternalApi__ApiKey: INTERNAL_API_KEY
+    env: {}
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: false
+
+  farms-service:
+    enabled: true
+    image:
+      repository: cropconnect/farms-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432"]
+    database:
+      name: farms_db
+      connectionString: FarmsDb
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      InternalApi__ApiKey: INTERNAL_API_KEY
+    env: {}
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      averageCpu: 70m
+
+  orders-service:
+    enabled: true
+    image:
+      repository: cropconnect/orders-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    database:
+      name: orders_db
+      connectionString: OrdersDb
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      InternalApi__ApiKey: INTERNAL_API_KEY
+      FarmsService__ApiKey: INTERNAL_API_KEY
+      RabbitMq__UserName: RABBITMQ_USER
+      RabbitMq__Password: RABBITMQ_PASSWORD
+    env: {}
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      averageCpu: 70m
+
+  sensors-service:
+    enabled: true
+    image:
+      repository: cropconnect/sensors-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    database:
+      name: sensors_db
+      connectionString: SensorsDb
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      InternalApi__ApiKey: INTERNAL_API_KEY
+      FarmsService__ApiKey: INTERNAL_API_KEY
+      RabbitMq__UserName: RABBITMQ_USER
+      RabbitMq__Password: RABBITMQ_PASSWORD
+    env: {}
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      averageCpu: 70m
+
+  notifications-service:
+    enabled: true
+    image:
+      repository: cropconnect/notifications-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: ["postgres:5432", "rabbitmq:5672"]
+    database:
+      name: notifications_db
+      connectionString: NotificationsDb
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      RabbitMq__UserName: RABBITMQ_USER
+      RabbitMq__Password: RABBITMQ_PASSWORD
+      FarmsService__ApiKey: INTERNAL_API_KEY
+      AuthService__ApiKey: INTERNAL_API_KEY
+    # Real email delivery: only set when the SMTP values of secrets are filled in.
+    optionalSecretEnv:
+      Email__Smtp__UserName: SMTP_USERNAME
+      Email__Smtp__Password: SMTP_PASSWORD
+      Email__FromAddress: EMAIL_FROM_ADDRESS
+    env: {}
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: false
+
+  # Copies every reading and event to MongoDB. Nothing calls it, so it has no Service; one replica, since the
+  # duplicate readings are checked by a lookup.
+  analytics-ingestor:
+    enabled: true
+    image:
+      repository: cropconnect/analytics-ingestor
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: http
+    service: none
+    waitFor: ["mongodb:27017", "rabbitmq:5672"]
+    secretEnv:
+      MONGO_USER: MONGO_USER
+      MONGO_PASSWORD: MONGO_PASSWORD
+      Pseudonymization__Key: PSEUDONYMIZATION_KEY
+      RabbitMq__UserName: RABBITMQ_USER
+      RabbitMq__Password: RABBITMQ_PASSWORD
+    env:
+      ConnectionStrings__AnalyticsDb: mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@mongodb:27017/?authSource=admin
+    resources:
+      requests: { cpu: 30m, memory: 128Mi }
+      limits: { cpu: 300m, memory: 300Mi }
+    autoscaling:
+      enabled: false
+
+  # REST/JSON for the clients (through the web app), gRPC to the services.
+  api-gateway:
+    enabled: true
+    image:
+      repository: cropconnect/api-gateway
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: http
+    service: clusterIP
+    waitFor: []
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+      # Creates the profile of a newly registered user on Users.Service.
+      Downstream__ApiKey: INTERNAL_API_KEY
+    env:
+      # Rate limit counters shared by the replicas.
+      ConnectionStrings__redis: redis:6379
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { cpu: 500m, memory: 400Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      averageCpu: 70m
+
+# The HorizontalPodAutoscalers only scale up on load that lasts: a new pod burns CPU for a minute while it starts.
+# They need the metrics server (minikube addons enable metrics-server).
+autoscalingBehavior:
+  scaleUp:
+    stabilizationWindowSeconds: 120
+
+# The web app and the only public entry point: nginx serves the app and forwards /api to the gateway.
+web:
+  enabled: true
+  image:
+    repository: cropconnect/web
+    tag: ""
+  replicas: 1
+  port: 8080
+  service:
+    # NodePort on Minikube (minikube service web --namespace cropconnect); LoadBalancer on a cloud cluster.
+    type: NodePort
+    port: 80
+    nodePort: 30080
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
+# Simulated farm sensors (Node-RED): every minute, a reading per active farm and sensor type.
+sensorSimulator:
+  enabled: true
+  image:
+    repository: cropconnect/sensor-simulator
+    tag: ""
+  resources:
+    requests: { cpu: 20m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+# One PostgreSQL server; each service creates and owns its database on it (auth_db, farms_db, ...).
+postgres:
+  image: postgres:17-alpine
+  persistence:
+    size: 4Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+rabbitmq:
+  image: rabbitmq:4-management
+  persistence:
+    size: 1Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+# The raw zone of the analytics platform, written only by the analytics ingestor.
+mongodb:
+  # 7.0: MongoDB 8 does not start on Linux kernels 6.19 and newer (SERVER-121912).
+  image: mongo:7.0
+  wiredTigerCacheSizeGB: "0.25"
+  persistence:
+    size: 4Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 768Mi }
+
+# The gateway's rate limit counters. They only matter for the current window, so there is no disk.
+redis:
+  image: redis:7.4-alpine
+  maxMemory: 64mb
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 96Mi }
+
+# Development tools inside the cluster. Neither has a login, so they are never exposed: kubectl port-forward.
+mailpit:
+  enabled: true
+  image: axllent/mailpit:v1.27
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+aspireDashboard:
+  enabled: true
+  image: mcr.microsoft.com/dotnet/aspire-dashboard:13.5
+  resources:
+    requests: { cpu: 20m, memory: 256Mi }
+    limits: { memory: 768Mi }
+
+# helm test: a pod that checks the gateway answers /health/ready through the cluster network.
+tests:
+  image: curlimages/curl:8.11.1

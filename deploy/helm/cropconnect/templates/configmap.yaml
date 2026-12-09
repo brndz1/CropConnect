@@ -1,0 +1,40 @@
+# Settings shared by the services. Passwords and keys are in the Secret (secret.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cropconnect.configMapName" . }}
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "config") | nindent 4 }}
+data:
+  JwtSettings__Issuer: {{ .Values.config.jwtIssuer | quote }}
+  JwtSettings__Audience: {{ .Values.config.jwtAudience | quote }}
+  Database__ApplyMigrationsOnStartup: {{ .Values.config.applyMigrationsOnStartup | toString | quote }}
+  # Spread the gRPC calls over every replica of a service (headless Services, see CropConnect.ServiceDefaults).
+  ServiceDiscovery__UseDns: "true"
+  # The resolver logs a warning for every missing IPv6 (AAAA) record on each refresh.
+  Logging__LogLevel__Microsoft.Extensions.ServiceDiscovery.Dns.Resolver: Error
+  {{- if .Values.aspireDashboard.enabled }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+  {{- end }}
+  RabbitMq__HostName: rabbitmq
+  RabbitMq__Port: "5672"
+  FarmsService__Url: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "farms-service") | quote }}
+  AuthService__Url: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "auth-service") | quote }}
+  CatalogSnapshots__FarmsServiceUrl: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "farms-service") | quote }}
+  Downstream__Auth: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "auth-service") | quote }}
+  Downstream__Users: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "users-service") | quote }}
+  Downstream__Farms: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "farms-service") | quote }}
+  Downstream__Orders: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "orders-service") | quote }}
+  Downstream__Sensors: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "sensors-service") | quote }}
+  Downstream__Notifications: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "notifications-service") | quote }}
+  Email__Provider: {{ .Values.config.emailProvider | quote }}
+  Email__FromAddress: {{ .Values.config.emailFromAddress | quote }}
+  {{- if .Values.mailpit.enabled }}
+  Email__Mailpit__BaseUrl: http://mailpit.{{ .Release.Namespace }}.svc.cluster.local:8025/
+  {{- end }}
+  # The web app the links in the emails open.
+  Email__AppBaseUrl: {{ .Values.config.appBaseUrl | quote }}
+  {{- range $name, $value := .Values.config.extraEnv }}
+  {{ $name }}: {{ $value | toString | quote }}
+  {{- end }}

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: cropconnect
+description: >-
+  CropConnect, the whole platform: the .NET microservices, the API gateway, the web app, PostgreSQL, RabbitMQ,
+  MongoDB and Redis, with the development tools (Mailpit, Aspire dashboard) and the sensor simulator.
+type: application
+# The chart's own version; bump it on every change to the templates or the defaults.
+version: 0.1.0
+# The version of CropConnect the default image tag points to.
+appVersion: "latest"
+kubeVersion: ">=1.27.0-0"
+keywords:
+  - cropconnect
+  - microservices
+  - grpc
+  - rabbitmq
+home: https://github.com/brndz1/CropConnect
+sources:
+  - https://github.com/brndz1/CropConnect
