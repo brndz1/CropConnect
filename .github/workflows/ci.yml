@@ -1,16 +1,20 @@
 name: CI
 
+# The build, the unit tests and the checks run on every push, to any branch, and on every pull request.
 on:
   push:
-    branches: [main]
+    branches: ['**']
+    tags: ['v*']
   pull_request:
 
 permissions:
   contents: read
 
+# A new push to a pull request replaces its running checks; runs on main and on tags always finish, so no image
+# is left half published.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_NOLOGO: true
@@ -39,6 +43,23 @@ jobs:
           kubectl kustomize deploy/k8s/overlays/local > /dev/null
           printf 'POSTGRES_USER=ci\n' > deploy/k8s/overlays/azure/secrets.env
           kubectl kustomize deploy/k8s/overlays/azure > /dev/null
+
+  helm:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: azure/setup-helm@v4
+
+      - name: Lint the chart
+        run: helm lint deploy/helm/cropconnect --strict
+
+      # Renders it with the defaults and as the published images would install it, so a template error fails here.
+      - name: Render the chart
+        run: |
+          helm template cropconnect deploy/helm/cropconnect --namespace cropconnect > /dev/null
+          helm template cropconnect deploy/helm/cropconnect --namespace cropconnect --set global.imageRegistry=ghcr.io/example --set global.imageTag=${{ github.sha }} > /dev/null
 
   web:
     name: Web app
@@ -111,6 +132,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 30
+    # The slowest job: on pull requests, on main and on tags, not on every push to a branch.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     # Every docker compose command of the job, the resilience tests' included, also loads compose.e2e.yaml,
     # which replaces Open-Meteo with a local stub.
     env:
@@ -139,3 +162,67 @@ jobs:
       - name: Stop the platform
         if: always()
         run: docker compose down -v
+
+  # Every image of the platform. On pull requests they are only built, which checks the Dockerfiles; on main and on
+  # v* tags, once the unit and end-to-end tests have passed, they are pushed to GitHub Container Registry as
+  # ghcr.io/<owner>/cropconnect/<image>, tagged with the commit SHA (plus latest on main, and the tag's name on a tag).
+  images:
+    name: Image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    needs: [build, end-to-end]
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: auth-service, context: ., dockerfile: Services/Auth.Service/Dockerfile }
+          - { image: users-service, context: ., dockerfile: Services/Users.Service/Dockerfile }
+          - { image: farms-service, context: ., dockerfile: Services/Farms.Service/Dockerfile }
+          - { image: orders-service, context: ., dockerfile: Services/Orders.Service/Dockerfile }
+          - { image: sensors-service, context: ., dockerfile: Services/Sensors.Service/Dockerfile }
+          - { image: notifications-service, context: ., dockerfile: Services/Notifications.Service/Dockerfile }
+          - { image: analytics-ingestor, context: ., dockerfile: Services/Analytics.Ingestor/Dockerfile }
+          - { image: api-gateway, context: ., dockerfile: CropConnect.ApiGateway/Dockerfile }
+          - { image: web, context: web, dockerfile: web/Dockerfile }
+          - { image: sensor-simulator, context: Simulation/node-red, dockerfile: Simulation/node-red/Dockerfile }
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Image names must be lowercase; the owner's name may not be.
+      - name: Name the image
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cropconnect/${{ matrix.image }}" >> "$GITHUB_ENV"
+
+      - name: Choose the tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=ref,event=tag
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
