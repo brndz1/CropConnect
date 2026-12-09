@@ -23,6 +23,16 @@ server {
         proxy_read_timeout 30s;
     }
 
+    # The cluster orchestrator waits for a language model, which can take a couple of minutes on a CPU.
+    location /api/cluster {
+        proxy_pass ${GATEWAY_URL};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_read_timeout 180s;
+    }
+
     # The API's health checks (/health/live and /health/ready), its OpenAPI document and the Scalar reference UI.
     location ~ ^/health/(live|ready)$ {
         proxy_pass ${GATEWAY_URL};

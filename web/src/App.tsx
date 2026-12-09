@@ -20,6 +20,7 @@ import { OrderDetailPage } from "@/pages/shared/order-detail-page"
 import { ProfilePage } from "@/pages/shared/profile-page"
 
 // The manager's and the administrator's screens (and the charts) load only when one of them signs in.
+const ClusterPage = lazy(() => import("@/pages/admin/cluster-page").then((m) => ({ default: m.ClusterPage })))
 const AdminFarmsPage = lazy(() => import("@/pages/admin/farms-page").then((m) => ({ default: m.AdminFarmsPage })))
 const ThresholdsPage = lazy(() => import("@/pages/admin/thresholds-page").then((m) => ({ default: m.ThresholdsPage })))
 const UsersPage = lazy(() => import("@/pages/admin/users-page").then((m) => ({ default: m.UsersPage })))
@@ -190,6 +191,14 @@ export default function App() {
             element={
               <RequireRole roles={["Admin"]}>
                 <ThresholdsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/cluster"
+            element={
+              <RequireRole roles={["Admin"]}>
+                <ClusterPage />
               </RequireRole>
             }
           />

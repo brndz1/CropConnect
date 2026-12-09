@@ -6,6 +6,7 @@ import {
   LogOut,
   Package,
   Search,
+  Server,
   Settings,
   ShoppingCart,
   Star,
@@ -69,6 +70,7 @@ const destinations: Record<Role | "Guest", Destination[]> = {
     { to: "/admin", label: "Utilizadores", icon: Users, end: true },
     { to: "/admin/quintas", label: "Quintas", icon: Tractor },
     { to: "/admin/limites", label: "Limites", icon: Settings },
+    { to: "/admin/cluster", label: "Cluster", icon: Server, desktopOnly: true },
     { to: "/perfil", label: "Perfil", icon: User },
   ],
 }
