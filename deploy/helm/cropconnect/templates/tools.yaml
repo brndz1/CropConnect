@@ -1,0 +1,99 @@
+{{- /*
+Development tools inside the cluster. Neither has a login, so they are never exposed: kubectl port-forward.
+*/ -}}
+{{- if .Values.mailpit.enabled }}
+---
+# Catches every notification email.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "mailpit") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "mailpit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "mailpit") | nindent 8 }}
+    spec:
+      containers:
+        - name: mailpit
+          image: {{ .Values.mailpit.image }}
+          ports:
+            - name: http
+              containerPort: 8025
+            - name: smtp
+              containerPort: 1025
+          readinessProbe:
+            httpGet: { path: /livez, port: http }
+          resources:
+            {{- toYaml .Values.mailpit.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "mailpit") | nindent 4 }}
+spec:
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "mailpit") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8025
+      targetPort: http
+{{- end }}
+{{- if .Values.aspireDashboard.enabled }}
+---
+# Logs, distributed traces and metrics of every service (OTLP on 18889, UI on 18888).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aspire-dashboard
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "aspire-dashboard") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "aspire-dashboard") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "aspire-dashboard") | nindent 8 }}
+    spec:
+      containers:
+        - name: aspire-dashboard
+          image: {{ .Values.aspireDashboard.image }}
+          ports:
+            - name: ui
+              containerPort: 18888
+            - name: otlp
+              containerPort: 18889
+          env:
+            - name: ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS
+              value: "true"
+          resources:
+            {{- toYaml .Values.aspireDashboard.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aspire-dashboard
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "aspire-dashboard") | nindent 4 }}
+spec:
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "aspire-dashboard") | nindent 4 }}
+  ports:
+    - name: ui
+      port: 18888
+      targetPort: ui
+    - name: otlp
+      port: 18889
+      targetPort: otlp
+{{- end }}

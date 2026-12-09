@@ -1,0 +1,39 @@
+CropConnect {{ .Chart.AppVersion }} is installed in the namespace {{ .Release.Namespace }}.
+
+Wait until every pod is ready (the services wait for PostgreSQL, RabbitMQ and MongoDB first):
+
+  kubectl get pods --namespace {{ .Release.Namespace }} --watch
+
+Check the installation:
+
+  helm test {{ .Release.Name }} --namespace {{ .Release.Namespace }}
+
+{{- if .Values.web.enabled }}
+
+Open the web app:
+{{- if eq .Values.web.service.type "NodePort" }}
+  minikube service web --namespace {{ .Release.Namespace }} --url
+{{- else if eq .Values.web.service.type "LoadBalancer" }}
+  kubectl get service web --namespace {{ .Release.Namespace }}   (the EXTERNAL-IP column)
+{{- else }}
+  kubectl port-forward service/web 8080:{{ .Values.web.service.port }} --namespace {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
+
+{{- if .Values.mailpit.enabled }}
+
+Notification emails (Mailpit):
+  kubectl port-forward service/mailpit 8025:8025 --namespace {{ .Release.Namespace }}   then http://localhost:8025
+{{- end }}
+
+{{- if .Values.aspireDashboard.enabled }}
+
+Logs, traces and metrics (Aspire dashboard):
+  kubectl port-forward service/aspire-dashboard 18888:18888 --namespace {{ .Release.Namespace }}   then http://localhost:18888
+{{- end }}
+
+{{- if not .Values.secrets.existingSecret }}
+
+The secrets are the development defaults from values.yaml. Outside your machine, create your own Secret and
+install with --set secrets.existingSecret=<name>.
+{{- end }}
