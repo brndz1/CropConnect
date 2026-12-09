@@ -58,6 +58,7 @@ flowchart LR
 | Sensors.Service | Readings, global thresholds, alerts with the rain forecast | RF04, RF16-RF18 |
 | Notifications.Service | Turns events into in-app notifications and emails | RF19-RF21 |
 | Analytics.Ingestor | Stores every reading and domain event as it arrived, and a daily snapshot of the public catalog, in MongoDB for the analytics platform ([analytics](analytics.md)) | Analytics |
+| Orchestrator.Service | Changes the Kubernetes cluster from instructions in plain words: a local language model (Ollama) proposes the actions, guardrails check them, the official Kubernetes client applies them ([orchestrator](orchestrator.md)); only on Kubernetes | Cloud module |
 | API Gateway | The only REST entry point: JWT validation, rate limiting, routing to gRPC, OpenAPI | RNF04 |
 | Web app | React front end for the three profiles, served by nginx, which forwards `/api` to the gateway ([web](../web/README.md)) | All the profiles' screens |
 | Mobile app | Expo / React Native app for the three profiles, built from the UI/UX prototype, calling the gateway's REST API ([mobile](../mobile/README.md)) | All the profiles' screens |
@@ -153,7 +154,8 @@ Every service has a multi-stage Dockerfile and runs as a non-root user. The serv
 PostgreSQL, MongoDB, RabbitMQ and Redis, and their containers run with a read-only file system in Docker Compose and
 Kubernetes (only `/tmp` is writable, in memory). `compose.yaml` starts the whole system
 (only the web app and the gateway are published beyond `127.0.0.1`), and the Aspire AppHost runs it for development. A Helm chart
-(`deploy/helm/cropconnect`) installs it on Minikube, or any cluster, with one command. In the cloud it
+(`deploy/helm/cropconnect`) installs it on Minikube, or any cluster, with one command, with the cluster orchestrator
+and its language model. In the cloud it
 runs on Azure Kubernetes Service, with autoscaling of the gateway and the busiest services (see
 [deploy](../deploy/README.md)). GitHub Actions
 builds the solution, runs the unit tests and lints the Helm chart on every push, runs the end-to-end tests against

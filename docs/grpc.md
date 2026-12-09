@@ -77,6 +77,12 @@ database (section 2.6).
 |---|---|---|---|
 | NotificationsService | `ListMyNotifications`, `MarkNotificationRead`, `MarkAllNotificationsRead` | JWT (own notifications only) | Gateway |
 
+## Orchestrator.Service — [`orchestrator.proto`](../Services/Orchestrator.Service/Protos/orchestrator.proto)
+
+| Service | RPC | Authorization | Called by |
+|---|---|---|---|
+| OrchestratorService | `GetClusterState`, `Plan`, `Apply` | Admin | Gateway |
+
 ## Errors
 
 Every service maps its domain errors to gRPC status codes in one interceptor, and the gateway maps those to HTTP:

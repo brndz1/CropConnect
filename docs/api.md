@@ -158,6 +158,16 @@ surprise basket contents), **Required** needs one.
 | GET | `/api/farms/{farmId}/readings/latest` | The latest reading of each sensor type on your farm (manager, RF18) | Required |
 | GET | `/api/farms/{farmId}/alerts` | Your farm's sensor alerts (manager, RF17, RF18) | Required |
 
+### Cluster
+
+Only on Kubernetes (the Helm chart); see the [cluster orchestrator](orchestrator.md).
+
+| Method | Path | Description | Token |
+|---|---|---|---|
+| GET | `/api/cluster` | The Deployments the orchestrator manages and the guardrail limits (administrator) | Required |
+| POST | `/api/cluster/plans` | Turn an instruction in plain words into a plan of changes, checked against the guardrails; changes nothing (administrator) | Required |
+| POST | `/api/cluster/changes` | Apply the actions of a plan, checked again first (administrator) | Required |
+
 ### Notifications
 
 | Method | Path | Description | Token |
