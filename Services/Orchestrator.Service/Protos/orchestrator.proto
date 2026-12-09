@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+option csharp_namespace = "Orchestrator.Service.Protos";
+
+package orchestrator;
+
+// The natural-language orchestrator of the cluster (administrators only). Plan turns an instruction into actions
+// and the Kubernetes objects they would change, checked against the guardrails, without changing anything; Apply
+// checks the actions again and applies them. Nothing is kept between the two calls: the client sends the actions back.
+service OrchestratorService {
+  rpc GetClusterState (GetClusterStateRequest) returns (ClusterStateResponse);
+  rpc Plan (PlanRequest) returns (PlanResponse);
+  rpc Apply (ApplyRequest) returns (ApplyResponse);
+}
+
+message GetClusterStateRequest {}
+
+message ClusterStateResponse {
+  string namespace = 1;
+  repeated DeploymentState deployments = 2;
+  GuardrailLimits limits = 3;
+}
+
+message DeploymentState {
+  string name = 1;
+  int32 desired_replicas = 2;
+  int32 ready_replicas = 3;
+  string cpu_request = 4;
+  string cpu_limit = 5;
+  string memory_request = 6;
+  string memory_limit = 7;
+  // Set when a HorizontalPodAutoscaler controls the replicas.
+  optional int32 autoscaling_min_replicas = 8;
+  optional int32 autoscaling_max_replicas = 9;
+  // The orchestrator never changes it.
+  bool protected = 10;
+}
+
+message GuardrailLimits {
+  int32 min_replicas = 1;
+  int32 max_replicas = 2;
+  string max_cpu_limit = 3;
+  string max_memory_limit = 4;
+  string min_memory_limit = 5;
+  int32 max_actions = 6;
+}
+
+// One change to the cluster. Which fields count depends on the type.
+message ClusterAction {
+  // scale: replicas.
+  // set_resources: cpu_request, cpu_limit, memory_request, memory_limit (any of them).
+  // autoscale: min_replicas, max_replicas, cpu_utilization (percent of the CPU request).
+  // disable_autoscaling: no fields; the replicas stay where they are.
+  // limit_namespace_cpu: cpu_request (default request), cpu_limit (default and maximum limit) of every container.
+  // restrict_ingress: allow_from, the components that may still connect to the target.
+  // restart: no fields; a rolling restart.
+  string type = 1;
+  // The Deployment; empty for limit_namespace_cpu.
+  string target = 2;
+  optional int32 replicas = 3;
+  optional int32 min_replicas = 4;
+  optional int32 max_replicas = 5;
+  optional int32 cpu_utilization = 6;
+  string cpu_request = 7;
+  string cpu_limit = 8;
+  string memory_request = 9;
+  string memory_limit = 10;
+  repeated string allow_from = 11;
+}
+
+message PlanRequest {
+  string instruction = 1;
+}
+
+message PlanResponse {
+  // What the model understood, in its words.
+  string interpretation = 1;
+  repeated PlannedAction actions = 2;
+  // Every action passed the guardrails, so the plan can be applied.
+  bool allowed = 3;
+  // The model the instruction went to.
+  string model = 4;
+}
+
+message PlannedAction {
+  ClusterAction action = 1;
+  // One line, for people.
+  string summary = 2;
+  // The object, or the part of it, that would be applied, as YAML.
+  string manifest = 3;
+  // Why the guardrails refuse it; empty when it is allowed.
+  repeated string violations = 4;
+}
+
+message ApplyRequest {
+  repeated ClusterAction actions = 1;
+}
+
+message ApplyResponse {
+  repeated AppliedAction results = 1;
+}
+
+message AppliedAction {
+  ClusterAction action = 1;
+  string summary = 2;
+}
