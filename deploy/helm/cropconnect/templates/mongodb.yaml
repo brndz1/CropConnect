@@ -1,0 +1,76 @@
+# The raw zone of the analytics platform (database cropconnect_raw), written only by the analytics ingestor.
+# The data lives on a PersistentVolumeClaim, so it survives the pod.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "mongodb") | nindent 4 }}
+spec:
+  serviceName: mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "mongodb") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "mongodb") | nindent 8 }}
+    spec:
+      # The image's own mongodb user, which also owns the data disk.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: mongodb
+          image: {{ .Values.mongodb.image }}
+          # A small cache: the node is shared with the whole platform.
+          args: ["--wiredTigerCacheSizeGB", {{ .Values.mongodb.wiredTigerCacheSizeGB | quote }}]
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          env:
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "MONGO_INITDB_ROOT_USERNAME" "key" "MONGO_USER") | nindent 12 }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "MONGO_INITDB_ROOT_PASSWORD" "key" "MONGO_PASSWORD") | nindent 12 }}
+          readinessProbe:
+            exec:
+              # mongosh (Node.js) alone can take several seconds to start on a small node.
+              command: ["mongosh", "--norc", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 10
+            timeoutSeconds: 30
+          livenessProbe:
+            tcpSocket: { port: mongodb }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with (.Values.mongodb.persistence.storageClass | default .Values.global.storageClass) }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mongodb.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "mongodb") | nindent 4 }}
+spec:
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "mongodb") | nindent 4 }}
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb

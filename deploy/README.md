@@ -1,10 +1,12 @@
 # Kubernetes and Azure
 
-The platform runs on Kubernetes with the same images as Docker Compose. The manifests are plain YAML combined
-with Kustomize (built into `kubectl`):
+The platform runs on Kubernetes with the same images as Docker Compose, in two ways: a Helm chart, installed with
+one command (Minikube by default), and plain YAML combined with Kustomize (built into `kubectl`), which the Azure
+scripts use:
 
 | Folder | What it is |
 |---|---|
+| [`helm/cropconnect`](helm/cropconnect) | The Helm chart: every component, with replicas, images, ports, resources and environment set in [`values.yaml`](helm/cropconnect/values.yaml) |
 | [`k8s/base`](k8s/base) | Every component in the `cropconnect` namespace: PostgreSQL, RabbitMQ and MongoDB (StatefulSets with persistent volumes), Redis for the gateway's rate limits (no volume), the six services, the analytics ingestor, the gateway and the web app (Deployments), the Aspire dashboard, Mailpit, the Node-RED sensor simulator and the autoscalers |
 | [`k8s/overlays/local`](k8s/overlays/local) | Docker Desktop's Kubernetes, with the development secrets; web app and API on http://localhost:5000 |
 | [`k8s/overlays/azure`](k8s/overlays/azure) | Azure Kubernetes Service (AKS), images from Azure Container Registry, random secrets |
@@ -91,6 +93,30 @@ kubectl -n cropconnect port-forward service/rabbitmq 15672:15672
 ```bash
 kubectl -n cropconnect port-forward service/sensor-simulator 1880:1880
 ```
+
+## Minikube (Helm)
+
+```bash
+minikube start --cpus 4 --memory 8g --addons metrics-server
+```
+
+```bash
+docker compose --profile simulation build
+```
+
+Copy the ten `cropconnect/*` images into Minikube with `minikube image load` (the loop is in the
+[chart's README](helm/cropconnect/README.md)), then:
+
+```bash
+helm install cropconnect deploy/helm/cropconnect --namespace cropconnect --create-namespace --wait --timeout 10m
+```
+
+```bash
+helm test cropconnect --namespace cropconnect
+```
+
+The web app is a NodePort (30080): `minikube service web --namespace cropconnect --url` prints its address. The
+chart's README lists the values and how to use your own secrets.
 
 ## Local Kubernetes (Docker Desktop)
 

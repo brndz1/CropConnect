@@ -100,7 +100,8 @@ docker build -f Services/Auth.Service/Dockerfile -t cropconnect/auth-service .
 
 ## Running on Kubernetes and Azure
 
-The same images run on Kubernetes, locally on Docker Desktop or in the cloud on Azure Kubernetes Service, with
+The same images run on Kubernetes: on Minikube with a single `helm install` of the
+[Helm chart](deploy/helm/cropconnect/README.md), on Docker Desktop, or in the cloud on Azure Kubernetes Service, with
 horizontal autoscaling and scripts to create, deploy, stop and start the Azure environment. See
 [deploy](deploy/README.md).
 

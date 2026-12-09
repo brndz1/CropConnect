@@ -1,0 +1,53 @@
+# The gateway's rate limit counters, shared by all its replicas. They only matter for the current window, so there
+# is no disk; a restart just starts the counts again.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "redis") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "redis") | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          args: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", {{ .Values.redis.maxMemory | quote }}, "--maxmemory-policy", "volatile-ttl"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: redis }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+---
+# Inside the cluster only: just the gateway uses it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "redis") | nindent 4 }}
+spec:
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "redis") | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

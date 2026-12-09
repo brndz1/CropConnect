@@ -1,0 +1,155 @@
+{{- /*
+The .NET services, one Deployment (plus its Service and HorizontalPodAutoscaler) per entry of .Values.services.
+Each one is stateless: its data is in PostgreSQL, MongoDB, RabbitMQ or Redis, its root file system is read-only
+and only /tmp is writable, in memory.
+*/ -}}
+{{- range $name, $svc := .Values.services }}
+{{- if $svc.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  {{- if not ($svc.autoscaling).enabled }}
+  replicas: {{ $svc.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" $name) | nindent 8 }}
+      annotations:
+        # A new rollout whenever the shared settings or the secrets change.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") $ | sha256sum }}
+    spec:
+      {{- include "cropconnect.imagePullSecrets" $ | nindent 6 }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $svc.waitFor }}
+      initContainers:
+        # No depends_on in Kubernetes: wait for the infrastructure instead of crash-looping until it is up.
+        - name: wait-for-infrastructure
+          image: {{ $.Values.global.waitImage }}
+          {{- $checks := list }}
+          {{- range . }}
+          {{- $parts := splitList ":" . }}
+          {{- $checks = append $checks (printf "nc -z %s %s" (index $parts 0) (index $parts 1)) }}
+          {{- end }}
+          command: ["sh", "-c", {{ printf "until %s; do echo waiting; sleep 2; done" (join " && " $checks) | quote }}]
+          securityContext:
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "cropconnect.image" (dict "root" $ "image" $svc.image) }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - name: {{ $svc.protocol }}
+              containerPort: {{ $svc.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "cropconnect.configMapName" $ }}
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: {{ $name }}
+            {{- range $var, $key := $svc.secretEnv }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" $var "key" $key) | nindent 12 }}
+            {{- end }}
+            {{- range $var, $key := $svc.optionalSecretEnv }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" $var "key" $key "optional" true) | nindent 12 }}
+            {{- end }}
+            {{- with $svc.database }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "POSTGRES_USER" "key" "POSTGRES_USER") | nindent 12 }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "POSTGRES_PASSWORD" "key" "POSTGRES_PASSWORD") | nindent 12 }}
+            - name: ConnectionStrings__{{ .connectionString }}
+              value: {{ printf "Host=postgres;Database=%s;Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)" .name | quote }}
+            {{- end }}
+            {{- range $var, $value := $svc.env }}
+            - name: {{ $var }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          {{- if eq $svc.protocol "grpc" }}
+          # Kestrel speaks only HTTP/2 (gRPC), so the probes use curl with prior knowledge instead of httpGet.
+          readinessProbe:
+            exec:
+              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:{{ $svc.port }}/health/ready"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["curl", "-fsS", "--http2-prior-knowledge", "http://localhost:{{ $svc.port }}/health/live"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 3
+          {{- else }}
+          readinessProbe:
+            httpGet: { path: /health/ready, port: {{ $svc.protocol }} }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: {{ $svc.protocol }} }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 3
+          {{- end }}
+          resources:
+            {{- toYaml $svc.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
+{{- if ne $svc.service "none" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  {{- if eq $svc.service "headless" }}
+  # Headless: the DNS name lists every ready replica, so callers can spread their gRPC calls over them.
+  clusterIP: None
+  {{- end }}
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" $name) | nindent 4 }}
+  ports:
+    - name: {{ $svc.protocol }}
+      port: {{ $svc.port }}
+      targetPort: {{ $svc.protocol }}
+{{- end }}
+{{- if ($svc.autoscaling).enabled }}
+---
+# Another replica whenever the average CPU per replica passes the target, up to maxReplicas.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ $name }} }
+  minReplicas: {{ $svc.autoscaling.minReplicas }}
+  maxReplicas: {{ $svc.autoscaling.maxReplicas }}
+  behavior:
+    {{- toYaml $.Values.autoscalingBehavior | nindent 4 }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: AverageValue, averageValue: {{ $svc.autoscaling.averageCpu }} }
+{{- end }}
+{{- end }}
+{{- end }}

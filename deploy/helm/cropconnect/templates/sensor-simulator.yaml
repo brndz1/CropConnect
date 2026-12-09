@@ -1,0 +1,41 @@
+{{- if .Values.sensorSimulator.enabled }}
+# Simulated farm sensors (Node-RED): every minute, a reading per active farm and sensor type.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sensor-simulator
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "sensor-simulator") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "sensor-simulator") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "sensor-simulator") | nindent 8 }}
+    spec:
+      {{- include "cropconnect.imagePullSecrets" $ | nindent 6 }}
+      containers:
+        - name: sensor-simulator
+          image: {{ include "cropconnect.image" (dict "root" $ "image" .Values.sensorSimulator.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 1880
+          env:
+            - name: RABBITMQ_HOST
+              value: rabbitmq
+            - name: RABBITMQ_PORT
+              value: "5672"
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "RABBITMQ_USER" "key" "RABBITMQ_USER") | nindent 12 }}
+            {{- include "cropconnect.secretEnv" (dict "root" $ "name" "RABBITMQ_PASSWORD" "key" "RABBITMQ_PASSWORD") | nindent 12 }}
+            - name: GATEWAY_URL
+              value: http://api-gateway:{{ (index .Values.services "api-gateway").port }}
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.sensorSimulator.resources | nindent 12 }}
+{{- end }}
