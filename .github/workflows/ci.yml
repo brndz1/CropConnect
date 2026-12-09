@@ -185,6 +185,7 @@ jobs:
           - { image: notifications-service, context: ., dockerfile: Services/Notifications.Service/Dockerfile }
           - { image: analytics-ingestor, context: ., dockerfile: Services/Analytics.Ingestor/Dockerfile }
           - { image: api-gateway, context: ., dockerfile: CropConnect.ApiGateway/Dockerfile }
+          - { image: orchestrator-service, context: ., dockerfile: Services/Orchestrator.Service/Dockerfile }
           - { image: web, context: web, dockerfile: web/Dockerfile }
           - { image: sensor-simulator, context: Simulation/node-red, dockerfile: Simulation/node-red/Dockerfile }
     env:
