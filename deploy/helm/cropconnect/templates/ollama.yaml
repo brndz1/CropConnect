@@ -1,0 +1,92 @@
+{{- if and (index .Values.services "orchestrator-service").enabled .Values.ollama.enabled }}
+# The orchestrator's language model. The models live on a volume, so the download only happens once.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "ollama") | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with (.Values.ollama.persistence.storageClass | default .Values.global.storageClass) }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.ollama.persistence.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "ollama") | nindent 4 }}
+spec:
+  replicas: 1
+  # One volume, mounted by one pod at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "ollama") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cropconnect.labels" (dict "root" $ "name" "ollama") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: ollama
+          image: {{ .Values.ollama.image }}
+          # Starts the server, pulls the model (nothing to do once it is on the volume) and keeps serving.
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve &
+              server=$!
+              until ollama list > /dev/null 2>&1; do sleep 1; done
+              ollama pull "$MODEL"
+              wait $server
+          env:
+            - name: MODEL
+              value: {{ .Values.ollama.model | quote }}
+            # Keep the model in memory between requests: loading it takes longer than answering.
+            - name: OLLAMA_KEEP_ALIVE
+              value: "-1"
+          ports:
+            - name: http
+              containerPort: 11434
+          # Ready once the model is on the volume.
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "ollama show \"$MODEL\" > /dev/null"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.ollama.resources | nindent 12 }}
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "ollama") | nindent 4 }}
+spec:
+  selector:
+    {{- include "cropconnect.selectorLabels" (dict "root" $ "name" "ollama") | nindent 4 }}
+  ports:
+    - name: http
+      port: 11434
+      targetPort: http
+{{- end }}

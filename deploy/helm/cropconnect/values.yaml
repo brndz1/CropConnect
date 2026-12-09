@@ -80,6 +80,8 @@ containerSecurityContext:
 #   env                            plain environment variables
 #   resources                      requests and limits
 #   autoscaling                    a HorizontalPodAutoscaler on the average CPU per replica
+#   rbac.rules                     Kubernetes API access: a ServiceAccount and a Role with these rules, in this
+#                                  namespace only; the other services get no API token at all
 services:
   auth-service:
     enabled: true
@@ -303,6 +305,53 @@ services:
       maxReplicas: 3
       averageCpu: 70m
 
+  # The natural-language orchestrator of the cluster (administrators only, through /api/cluster). A language model
+  # (ollama) turns an instruction into actions; the guardrails below check them; the official Kubernetes client
+  # applies them, with a ServiceAccount whose Role only covers this namespace.
+  orchestrator-service:
+    enabled: true
+    image:
+      repository: cropconnect/orchestrator-service
+      tag: ""
+    replicas: 1
+    port: 8080
+    protocol: grpc
+    service: headless
+    waitFor: []
+    secretEnv:
+      JwtSettings__PublicKey: JWT_PUBLIC_KEY
+    env:
+      # The limits no instruction can get past.
+      Orchestrator__Guardrails__MinReplicas: 1
+      Orchestrator__Guardrails__MaxReplicas: 5
+      Orchestrator__Guardrails__MaxCpuLimit: "1"
+      Orchestrator__Guardrails__MaxMemoryLimit: 1Gi
+      Orchestrator__Guardrails__MinMemoryLimit: 128Mi
+      Orchestrator__Guardrails__MaxActions: 5
+    # What the orchestrator may do through the Kubernetes API, in this namespace only.
+    rbac:
+      rules:
+        - apiGroups: ["apps"]
+          resources: ["deployments"]
+          verbs: ["get", "list", "watch", "patch"]
+        - apiGroups: ["apps"]
+          resources: ["statefulsets"]
+          verbs: ["get", "list"]
+        - apiGroups: ["autoscaling"]
+          resources: ["horizontalpodautoscalers"]
+          verbs: ["get", "list", "create", "update", "delete"]
+        - apiGroups: [""]
+          resources: ["limitranges"]
+          verbs: ["get", "list", "create", "update"]
+        - apiGroups: ["networking.k8s.io"]
+          resources: ["networkpolicies"]
+          verbs: ["get", "list", "create", "update"]
+    resources:
+      requests: { cpu: 20m, memory: 128Mi }
+      limits: { cpu: 300m, memory: 256Mi }
+    autoscaling:
+      enabled: false
+
 # The HorizontalPodAutoscalers only scale up on load that lasts: a new pod burns CPU for a minute while it starts.
 # They need the metrics server (minikube addons enable metrics-server).
 autoscalingBehavior:
@@ -389,6 +438,25 @@ aspireDashboard:
   resources:
     requests: { cpu: 20m, memory: 256Mi }
     limits: { memory: 768Mi }
+
+# The language model of the orchestrator. The server pulls the model into its volume on the first start (about
+# 2 GB for qwen2.5:3b), so the first install takes a few minutes longer. To use a bigger model running on your own
+# machine instead (e.g. ollama pull qwen3:8b), turn this off and set externalUrl, for example
+# http://host.minikube.internal:11434 on Minikube.
+ollama:
+  enabled: true
+  image: ollama/ollama:0.40.21
+  model: qwen2.5:3b
+  # CPU threads per answer. Inference in the cluster runs on the CPU, and on a node shared with the rest of the
+  # platform 4 threads answered faster than 8 or 16 (memory bandwidth, not cores, is the limit).
+  numThread: 4
+  externalUrl: ""
+  persistence:
+    size: 6Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 500m, memory: 2560Mi }
+    limits: { memory: 4Gi }
 
 # helm test: a pod that checks the gateway answers /health/ready through the cluster network.
 tests:
