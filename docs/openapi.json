@@ -2050,6 +2050,86 @@
           }
         }
       }
+    },
+    "/api/cluster": {
+      "get": {
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "The Deployments the orchestrator manages, and the guardrail limits (Admin)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterStateBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cluster/plans": {
+      "post": {
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Turn an instruction into a plan of changes, checked against the guardrails; changes nothing (Admin)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponseBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cluster/changes": {
+      "post": {
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Apply the actions of a plan; the guardrails check them again first (Admin)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResponseBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2154,6 +2234,49 @@
           }
         }
       },
+      "AppliedActionResponse": {
+        "required": [
+          "action",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ClusterActionBody"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "ApplyBody": {
+        "required": [
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClusterActionBody"
+            }
+          }
+        }
+      },
+      "ApplyResponseBody": {
+        "required": [
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedActionResponse"
+            }
+          }
+        }
+      },
       "CancelOrderBody": {
         "required": [
           "reason",
@@ -2190,6 +2313,115 @@
           },
           "newPassword": {
             "type": "string"
+          }
+        }
+      },
+      "ClusterActionBody": {
+        "required": [
+          "type",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "minReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cpuUtilization": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cpuRequest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cpuLimit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "memoryRequest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "memoryLimit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowFrom": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClusterStateBody": {
+        "required": [
+          "namespace",
+          "deployments",
+          "limits"
+        ],
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string"
+          },
+          "deployments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentStateResponse"
+            }
+          },
+          "limits": {
+            "$ref": "#/components/schemas/GuardrailLimitsResponse"
           }
         }
       },
@@ -2412,6 +2644,75 @@
           null
         ]
       },
+      "DeploymentStateResponse": {
+        "required": [
+          "name",
+          "desiredReplicas",
+          "readyReplicas",
+          "cpuRequest",
+          "cpuLimit",
+          "memoryRequest",
+          "memoryLimit",
+          "autoscalingMinReplicas",
+          "autoscalingMaxReplicas",
+          "protected"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "desiredReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "readyReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cpuRequest": {
+            "type": "string"
+          },
+          "cpuLimit": {
+            "type": "string"
+          },
+          "memoryRequest": {
+            "type": "string"
+          },
+          "memoryLimit": {
+            "type": "string"
+          },
+          "autoscalingMinReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "autoscalingMaxReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "protected": {
+            "type": "boolean"
+          }
+        }
+      },
       "EmailBody": {
         "required": [
           "email"
@@ -2506,6 +2807,52 @@
             "format": "date-time"
           },
           "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "GuardrailLimitsResponse": {
+        "required": [
+          "minReplicas",
+          "maxReplicas",
+          "maxCpuLimit",
+          "maxMemoryLimit",
+          "minMemoryLimit",
+          "maxActions"
+        ],
+        "type": "object",
+        "properties": {
+          "minReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxReplicas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxCpuLimit": {
+            "type": "string"
+          },
+          "maxMemoryLimit": {
+            "type": "string"
+          },
+          "minMemoryLimit": {
+            "type": "string"
+          },
+          "maxActions": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -3202,6 +3549,69 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PlanBody": {
+        "required": [
+          "instruction"
+        ],
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string"
+          }
+        }
+      },
+      "PlannedActionResponse": {
+        "required": [
+          "action",
+          "summary",
+          "manifest",
+          "violations"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ClusterActionBody"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "string"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PlanResponseBody": {
+        "required": [
+          "interpretation",
+          "actions",
+          "allowed",
+          "model"
+        ],
+        "type": "object",
+        "properties": {
+          "interpretation": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedActionResponse"
+            }
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
           }
         }
       },
@@ -4010,6 +4420,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Cluster"
     }
   ]
 }

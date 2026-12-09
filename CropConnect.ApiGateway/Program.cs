@@ -66,6 +66,7 @@ app.MapProductEndpoints();
 app.MapOrderEndpoints();
 app.MapSensorEndpoints();
 app.MapNotificationEndpoints();
+app.MapClusterEndpoints();
 app.MapDefaultEndpoints();
 
 #endregion

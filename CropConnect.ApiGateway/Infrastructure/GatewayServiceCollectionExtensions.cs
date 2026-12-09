@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using AuthGrpc = Auth.Service.Protos;
 using FarmsGrpc = Farms.Service.Protos;
 using NotificationsGrpc = Notifications.Service.Protos;
+using OrchestratorGrpc = Orchestrator.Service.Protos;
 using OrdersGrpc = Orders.Service.Protos;
 using SensorsGrpc = Sensors.Service.Protos;
 using UsersGrpc = Users.Service.Protos;
@@ -114,14 +115,20 @@ public static class GatewayServiceCollectionExtensions
         services.AddDownstreamClient<SensorsGrpc.SensorReadingsService.SensorReadingsServiceClient>(o => o.Sensors);
         services.AddDownstreamClient<SensorsGrpc.AlertsService.AlertsServiceClient>(o => o.Sensors);
         services.AddDownstreamClient<NotificationsGrpc.NotificationsService.NotificationsServiceClient>(o => o.Notifications);
+        // A plan waits for a language model: the default resilience handler (10 s per attempt) would cut it off, so
+        // only the call's deadline applies (RemoveAllResilienceHandlers is marked experimental, EXTEXP0001).
+#pragma warning disable EXTEXP0001
+        services.AddDownstreamClient<OrchestratorGrpc.OrchestratorService.OrchestratorServiceClient>(o => o.Orchestrator)
+            .RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 
         return services;
     }
 
-    private static void AddDownstreamClient<TClient>(this IServiceCollection services, Func<DownstreamOptions, string> address)
+    private static IHttpClientBuilder AddDownstreamClient<TClient>(this IServiceCollection services, Func<DownstreamOptions, string> address)
         where TClient : class
     {
-        services.AddGrpcClient<TClient>((provider, options) =>
+        return services.AddGrpcClient<TClient>((provider, options) =>
             {
                 var downstream = provider.GetRequiredService<IOptions<DownstreamOptions>>().Value;
                 options.Address = new Uri(address(downstream));

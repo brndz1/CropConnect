@@ -31,6 +31,11 @@ public sealed class DownstreamOptions
     [Url]
     public string Notifications { get; set; } = "http://localhost:5005";
 
+    // The cluster orchestrator, which only runs on Kubernetes (the Helm chart); elsewhere its endpoints answer 503.
+    [Required]
+    [Url]
+    public string Orchestrator { get; set; } = "http://localhost:5007";
+
     // The internal API key (x-api-key), for the calls the gateway makes on its own behalf: creating the
     // profile of a user who has just registered and cannot log in yet.
     [Required]
@@ -39,4 +44,8 @@ public sealed class DownstreamOptions
 
     [Range(typeof(TimeSpan), "00:00:01", "00:05:00")]
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);
+
+    // Turning an instruction into actions runs a language model, often on a CPU: much slower than any other call.
+    [Range(typeof(TimeSpan), "00:00:05", "00:10:00")]
+    public TimeSpan OrchestratorTimeout { get; set; } = TimeSpan.FromSeconds(170);
 }

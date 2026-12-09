@@ -13,6 +13,7 @@
     <Protobuf Include="..\Services\Orders.Service\Protos\orders.proto" GrpcServices="Client" Link="Protos\orders.proto" />
     <Protobuf Include="..\Services\Sensors.Service\Protos\sensors.proto" GrpcServices="Client" Link="Protos\sensors.proto" />
     <Protobuf Include="..\Services\Notifications.Service\Protos\notifications.proto" GrpcServices="Client" Link="Protos\notifications.proto" />
+    <Protobuf Include="..\Services\Orchestrator.Service\Protos\orchestrator.proto" GrpcServices="Client" Link="Protos\orchestrator.proto" />
   </ItemGroup>
 
   <ItemGroup>
