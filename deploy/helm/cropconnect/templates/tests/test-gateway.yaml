@@ -1,0 +1,28 @@
+# helm test: the gateway answers /health/ready, through the cluster network, once every dependency is ready.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test-gateway
+  labels:
+    {{- include "cropconnect.labels" (dict "root" $ "name" "test-gateway") | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 100
+  containers:
+    - name: curl
+      image: {{ .Values.tests.image }}
+      command: ["sh", "-c"]
+      args:
+        - |
+          set -e
+          status=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors http://api-gateway:{{ (index .Values.services "api-gateway").port }}/health/ready)
+          echo "api-gateway /health/ready: $status"
+          [ "$status" = "Healthy" ]
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
