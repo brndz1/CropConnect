@@ -156,4 +156,6 @@ Kubernetes (only `/tmp` is writable, in memory). `compose.yaml` starts the whole
 (`deploy/helm/cropconnect`) installs it on Minikube, or any cluster, with one command. In the cloud it
 runs on Azure Kubernetes Service, with autoscaling of the gateway and the busiest services (see
 [deploy](../deploy/README.md)). GitHub Actions
-builds the solution, runs the unit tests and then the end-to-end tests against Compose on every pull request.
+builds the solution, runs the unit tests and lints the Helm chart on every push, runs the end-to-end tests against
+Compose on every pull request, and publishes the images to GitHub Container Registry, tagged with the commit SHA,
+from `main` and from `v*` tags.

@@ -131,8 +131,12 @@ docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait
 dotnet test tests/CropConnect.EndToEndTests --filter "Category!=Resilience"
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) builds the solution, runs the unit tests and then both end-to-end
-suites against Docker Compose, on every pull request and on `main`.
+GitHub Actions (`.github/workflows/ci.yml`) builds the solution and runs the unit tests, the web and mobile checks
+and `helm lint` on every push and every pull request. On pull requests, on `main` and on `v*` tags it also runs both
+end-to-end suites against Docker Compose and builds the ten images. On `main` and on `v*` tags it then publishes
+them to GitHub Container Registry as `ghcr.io/brndz1/cropconnect/<image>`, tagged with the commit SHA (plus
+`latest` on `main` and the tag's name on a tag), ready for the
+[Helm chart](deploy/helm/cropconnect/README.md#images-from-github-container-registry).
 
 The resilience tests stop and restart containers to check that orders and emails survive an outage of
 Notifications or of the mail server, so they run on their own:

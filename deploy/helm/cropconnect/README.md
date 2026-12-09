@@ -40,6 +40,21 @@ Change any value with `helm upgrade cropconnect deploy/helm/cropconnect --namesp
 --set ...`, and remove everything with `helm uninstall cropconnect --namespace cropconnect` (the volumes of the
 databases stay until `kubectl delete namespace cropconnect`).
 
+## Images from GitHub Container Registry
+
+CI publishes every image from `main` and from `v*` tags, so the chart can install them without building anything:
+
+```bash
+helm install cropconnect deploy/helm/cropconnect --namespace cropconnect --create-namespace --wait --timeout 10m --set global.imageRegistry=ghcr.io/brndz1 --set global.imageTag=<commit SHA or tag> --set global.imagePullPolicy=Always
+```
+
+`latest` follows `main`. New packages on GitHub Container Registry are private: make them public in the
+package settings, or create a pull secret and pass it in `global.imagePullSecrets`:
+
+```bash
+kubectl create secret docker-registry ghcr --namespace cropconnect --docker-server=ghcr.io --docker-username=<user> --docker-password=<token with read:packages>
+```
+
 ## Values
 
 Every value is described in [values.yaml](values.yaml). The main ones:
