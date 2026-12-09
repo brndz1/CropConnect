@@ -10,6 +10,13 @@ x-service: &service
   restart: unless-stopped
   networks: [cropconnect]
 
+# The .NET services are stateless: their data is in PostgreSQL, MongoDB, RabbitMQ and Redis, so their containers
+# run with a read-only file system (only /tmp is writable, in memory). A service that tried to keep state on its
+# own disk would fail here, not only after a restart.
+x-stateless: &stateless
+  read_only: true
+  tmpfs: [/tmp]
+
 x-jwt: &jwt
   # RS256: every service verifies the tokens with the public key; only auth-service gets the private one.
   JwtSettings__PublicKey: ${JWT_PUBLIC_KEY:-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw0vxb28IbgwmILOLxoZoWkBXDIMEydCLYFqnBwNCzgTvoIHtwRoRMHpn6CODseCDvyqmR8Z8muCuScBvrCYd2Jb9jlbG4gjgpCCeO6j60WcenZKN1JBWRdEr7QTzj4N8hwl8SuYNYc0VsVySeDcy8VPuDlbgxuQKwEATccK8t/MCvPAfl6S+4eWVux18EIjhxPUihIfJTENNwz2TlMp92wnFC14S5+rTSapMdymmrb3noOaSdI4/LZRA1Hd/rD/mRRl2y0ofqQqQSjD7aEuwtsdMtXfTGYyinEPdC6FhG1ZWOyw4jkMQ+Bl4PDPNBoqM6VrB3nuAvynp/ymd3yhTxQIDAQAB}
@@ -86,7 +93,7 @@ services:
       start_interval: 3s
 
   auth-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Auth.Service/Dockerfile
@@ -114,7 +121,7 @@ services:
         condition: service_healthy
 
   users-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Users.Service/Dockerfile
@@ -131,7 +138,7 @@ services:
         condition: service_healthy
 
   farms-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Farms.Service/Dockerfile
@@ -148,7 +155,7 @@ services:
         condition: service_healthy
 
   orders-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Orders.Service/Dockerfile
@@ -175,7 +182,7 @@ services:
         condition: service_healthy
 
   sensors-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Sensors.Service/Dockerfile
@@ -202,7 +209,7 @@ services:
         condition: service_healthy
 
   notifications-service:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Notifications.Service/Dockerfile
@@ -245,7 +252,7 @@ services:
 
   # Copies every reading and domain event, and a daily snapshot of the catalog, to MongoDB for the analytics.
   analytics-ingestor:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: Services/Analytics.Ingestor/Dockerfile
@@ -272,7 +279,7 @@ services:
 
   # The only REST entry point for clients; it translates each call to gRPC on the services above.
   api-gateway:
-    <<: *service
+    <<: [*service, *stateless]
     build:
       context: .
       dockerfile: CropConnect.ApiGateway/Dockerfile

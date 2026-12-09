@@ -48,6 +48,16 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 160Mi }
             limits: { cpu: 500m, memory: 400Mi }
+          # Stateless: nothing is written to the container's own disk; only /tmp is writable, in memory.
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
 ---
 # Inside the cluster only: clients reach it through the web app's nginx (web.yaml).
 apiVersion: v1

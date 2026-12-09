@@ -149,7 +149,9 @@ Under Aspire and in Docker Compose the telemetry goes to the Aspire dashboard.
 
 ## Deployment (RNF06)
 
-Every service has a multi-stage Dockerfile and runs as a non-root user. `compose.yaml` starts the whole system
+Every service has a multi-stage Dockerfile and runs as a non-root user. The services are stateless: their data is in
+PostgreSQL, MongoDB, RabbitMQ and Redis, and their containers run with a read-only file system in Docker Compose and
+Kubernetes (only `/tmp` is writable, in memory). `compose.yaml` starts the whole system
 (only the web app and the gateway are published beyond `127.0.0.1`), and the Aspire AppHost runs it for development. In the cloud it
 runs on Azure Kubernetes Service, with autoscaling of the gateway and the busiest services (see
 [deploy](../deploy/README.md)). GitHub Actions

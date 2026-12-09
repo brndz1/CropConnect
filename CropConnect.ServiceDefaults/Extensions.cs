@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,15 @@ public static class Extensions
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();
+
+        // Stateless services: ASP.NET Core would otherwise write a Data Protection key ring to the container's disk
+        // (~/.aspnet/DataProtection-Keys) and lose it with the pod. No service protects data with it (the tokens
+        // are JWTs signed with Auth's RSA key, one-time links are stored in the databases), so the keys only live
+        // in memory and nothing is written to the container's file system.
+        builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+
+        // Its warnings at startup only say that the keys are not persisted, which is the intent here.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
 
         builder.Services.AddServiceDiscovery();
 
