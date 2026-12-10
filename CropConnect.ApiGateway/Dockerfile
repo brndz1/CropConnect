@@ -17,6 +17,7 @@ COPY Services/Farms.Service/Protos/farms.proto Services/Farms.Service/Protos/
 COPY Services/Orders.Service/Protos/orders.proto Services/Orders.Service/Protos/
 COPY Services/Sensors.Service/Protos/sensors.proto Services/Sensors.Service/Protos/
 COPY Services/Notifications.Service/Protos/notifications.proto Services/Notifications.Service/Protos/
+COPY Services/Orchestrator.Service/Protos/orchestrator.proto Services/Orchestrator.Service/Protos/
 COPY CropConnect.ApiGateway/ CropConnect.ApiGateway/
 RUN dotnet publish CropConnect.ApiGateway/CropConnect.ApiGateway.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 

@@ -12,7 +12,7 @@ One app serves the three profiles; the JWT's role picks the navigation and the h
 | Visitor | Home, catalog with search and filters, product and farm details, cart, registration with email confirmation, login, password recovery |
 | Client | The above, plus checkout (one order per farm), orders with their progress, cancelling, reviews, notifications, profile with password change and logout |
 | Manager | Dashboard (new orders, open alerts, low stock), orders by state with the status changes, products and baskets with stock adjustment, farms and pickup schedules, reviews of the farms, sensors (current readings, history chart with the limits, alerts) |
-| Administrator | Users (search, role, deactivate), farms (activate and deactivate), sensor thresholds |
+| Administrator | Users (search, role, deactivate), farms (activate and deactivate), sensor thresholds, and the cluster: instructions in plain words to the [orchestrator](../docs/orchestrator.md), with the plan, the manifests and the guardrails' verdict before applying (Kubernetes only) |
 
 The manager's and the administrator's screens and the charts are loaded only when needed (code splitting).
 

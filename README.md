@@ -101,7 +101,8 @@ docker build -f Services/Auth.Service/Dockerfile -t cropconnect/auth-service .
 ## Running on Kubernetes and Azure
 
 The same images run on Kubernetes: on Minikube with a single `helm install` of the
-[Helm chart](deploy/helm/cropconnect/README.md), on Docker Desktop, or in the cloud on Azure Kubernetes Service, with
+[Helm chart](deploy/helm/cropconnect/README.md), which also brings the [cluster orchestrator](docs/orchestrator.md)
+(change the cluster in plain words, through a local language model and guardrails), on Docker Desktop, or in the cloud on Azure Kubernetes Service, with
 horizontal autoscaling and scripts to create, deploy, stop and start the Azure environment. See
 [deploy](deploy/README.md).
 
@@ -133,7 +134,7 @@ dotnet test tests/CropConnect.EndToEndTests --filter "Category!=Resilience"
 
 GitHub Actions (`.github/workflows/ci.yml`) builds the solution and runs the unit tests, the web and mobile checks
 and `helm lint` on every push and every pull request. On pull requests, on `main` and on `v*` tags it also runs both
-end-to-end suites against Docker Compose and builds the ten images. On `main` and on `v*` tags it then publishes
+end-to-end suites against Docker Compose and builds the eleven images. On `main` and on `v*` tags it then publishes
 them to GitHub Container Registry as `ghcr.io/brndz1/cropconnect/<image>`, tagged with the commit SHA (plus
 `latest` on `main` and the tag's name on a tag), ready for the
 [Helm chart](deploy/helm/cropconnect/README.md#images-from-github-container-registry).

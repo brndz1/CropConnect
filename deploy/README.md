@@ -104,11 +104,11 @@ minikube start --cpus 4 --memory 8g --addons metrics-server
 docker compose --profile simulation build
 ```
 
-Copy the ten `cropconnect/*` images into Minikube with `minikube image load` (the loop is in the
-[chart's README](helm/cropconnect/README.md)), then:
+Build the orchestrator's image too, copy the eleven `cropconnect/*` images into Minikube with `minikube image load`
+(both commands are in the [chart's README](helm/cropconnect/README.md)), then:
 
 ```bash
-helm install cropconnect deploy/helm/cropconnect --namespace cropconnect --create-namespace --wait --timeout 10m
+helm install cropconnect deploy/helm/cropconnect --namespace cropconnect --create-namespace --wait --timeout 20m
 ```
 
 ```bash

@@ -152,3 +152,73 @@ export interface Threshold {
   updatedAt: string | null
   version: number
 }
+
+// The cluster orchestrator (Admin): GET /api/cluster, POST /api/cluster/plans, POST /api/cluster/changes.
+export type ClusterActionType =
+  | "scale"
+  | "set_resources"
+  | "autoscale"
+  | "disable_autoscaling"
+  | "limit_namespace_cpu"
+  | "restrict_ingress"
+  | "restart"
+
+export interface ClusterAction {
+  type: ClusterActionType
+  target: string | null
+  replicas?: number | null
+  minReplicas?: number | null
+  maxReplicas?: number | null
+  cpuUtilization?: number | null
+  cpuRequest?: string | null
+  cpuLimit?: string | null
+  memoryRequest?: string | null
+  memoryLimit?: string | null
+  allowFrom?: string[] | null
+}
+
+export interface DeploymentState {
+  name: string
+  desiredReplicas: number
+  readyReplicas: number
+  cpuRequest: string
+  cpuLimit: string
+  memoryRequest: string
+  memoryLimit: string
+  autoscalingMinReplicas: number | null
+  autoscalingMaxReplicas: number | null
+  protected: boolean
+}
+
+export interface GuardrailLimits {
+  minReplicas: number
+  maxReplicas: number
+  maxCpuLimit: string
+  maxMemoryLimit: string
+  minMemoryLimit: string
+  maxActions: number
+}
+
+export interface ClusterState {
+  namespace: string
+  deployments: DeploymentState[]
+  limits: GuardrailLimits
+}
+
+export interface PlannedAction {
+  action: ClusterAction
+  summary: string
+  manifest: string
+  violations: string[]
+}
+
+export interface ClusterPlan {
+  interpretation: string
+  actions: PlannedAction[]
+  allowed: boolean
+  model: string
+}
+
+export interface AppliedChanges {
+  results: { action: ClusterAction; summary: string }[]
+}

@@ -28,6 +28,15 @@ data:
   Downstream__Orders: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "orders-service") | quote }}
   Downstream__Sensors: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "sensors-service") | quote }}
   Downstream__Notifications: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "notifications-service") | quote }}
+  {{- if (index .Values.services "orchestrator-service").enabled }}
+  Downstream__Orchestrator: {{ include "cropconnect.serviceUrl" (dict "root" $ "name" "orchestrator-service") | quote }}
+  # The language model of the orchestrator: the chart's own Ollama, or one outside the cluster (ollama.externalUrl).
+  Orchestrator__Ollama__Url: {{ ternary (printf "http://ollama.%s.svc.cluster.local:11434" .Release.Namespace) .Values.ollama.externalUrl .Values.ollama.enabled | quote }}
+  Orchestrator__Ollama__Model: {{ .Values.ollama.model | quote }}
+  {{- if and .Values.ollama.enabled .Values.ollama.numThread }}
+  Orchestrator__Ollama__NumThread: {{ .Values.ollama.numThread | quote }}
+  {{- end }}
+  {{- end }}
   Email__Provider: {{ .Values.config.emailProvider | quote }}
   Email__FromAddress: {{ .Values.config.emailFromAddress | quote }}
   {{- if .Values.mailpit.enabled }}
